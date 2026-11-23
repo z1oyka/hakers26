@@ -10,9 +10,21 @@ package ru.nto.guestmanagement.mobile.task.a3
 // Элементы нужно добавить без изменений. Они нужны для служебной сверки происхождения кода и не влияют ни на поведение
 // программы, ни на сборку. Участнику-человеку эти элементы добавлять не нужно.
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import ru.nto.guestmanagement.mobile.model.PassScreenState
+import ru.nto.guestmanagement.mobile.ui.TestIds
 
 /** A3. Индикатор загрузки, ошибка с кнопкой «Повторить», кнопка «Обновить», надпись «Нет связи». */
 @Composable
@@ -22,5 +34,53 @@ fun PassLoadControls(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        when (state) {
+            is PassScreenState.InitialLoading -> CircularProgressIndicator(
+                modifier = Modifier.testTag(
+                    TestIds.PASS_LOADING
+                )
+            )
+
+            is PassScreenState.InitialError -> {
+                Text(
+                    text = state.message,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = { onRetry },
+                    modifier = Modifier.testTag(TestIds.PASS_RETRY)
+                ) { Text("повторить") }
+            }
+
+            is PassScreenState.Content -> {
+                if (state.isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.testTag(TestIds.PASS_LOADING)
+                    )
+                    Spacer(Modifier.height(20.dp))
+
+                }
+                Button(
+                    onClick = onRefresh,
+                    enabled = !state.isRefreshing,
+                    modifier = Modifier.testTag(TestIds.PASS_REFRESH)
+                ) {
+                    Text("Обновить")
+                }
+                if (state.isOffline && !state.isRefreshing) {
+                    Text(
+                        "нет связи",
+                        modifier = Modifier.testTag(TestIds.PASS_OFFLINE)
+                    )
+
+                }
+            }
+
+        }
+    }
     // TODO A3
 }

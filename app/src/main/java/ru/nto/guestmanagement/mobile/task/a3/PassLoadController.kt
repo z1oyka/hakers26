@@ -13,6 +13,7 @@ package ru.nto.guestmanagement.mobile.task.a3
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import ru.nto.guestmanagement.mobile.data.PassRepository
 import ru.nto.guestmanagement.mobile.model.PassScreenState
 
@@ -21,17 +22,57 @@ class PassLoadController(
     private val repository: PassRepository,
     private val scope: CoroutineScope,
 ) {
+    private var isRequestInProgress = false
+    private var isStarted = false
     val state: StateFlow<PassScreenState> = MutableStateFlow(PassScreenState.InitialLoading)
+    private fun updateState(newState: PassScreenState) {
+        (state as MutableStateFlow).value = newState
+    }
 
     fun start() {
+        if (isStarted || isRequestInProgress) return
+        isStarted = true
+        loadData(isRefresh = false)
         // TODO A3
     }
 
     fun refresh() {
+        val current = state.value
+        if (current !is PassScreenState.Content || isRequestInProgress) return
+
+        updateState(current.copy(isRefreshing = true, isOffline = false))
+        loadData(isRefresh = true)
         // TODO A3
     }
 
     fun retry() {
         // TODO A3
+        if (state.value !is PassScreenState.InitialError || isRequestInProgress) return
+
+        updateState(PassScreenState.InitialLoading)
+        loadData(isRefresh = false)
+    }
+
+
+    private fun loadData(isRefresh: Boolean) {
+        isRequestInProgress = true
+        scope.launch {
+            val result = repository.load()
+
+            result.onSuccess { data ->
+                updateState(PassScreenState.Content(data, isRefreshing = false, isOffline = false))
+            }.onFailure { error ->
+                val msg = error.message ?: "Не удалось загрузить пропуск"
+                if (isRefresh) {
+                    val current = state.value as? PassScreenState.Content
+                    if (current != null) {
+                        updateState(current.copy(isRefreshing = false, isOffline = true))
+                    }
+                } else {
+                    updateState(PassScreenState.InitialError(msg))
+                }
+            }
+            isRequestInProgress = false
+        }
     }
 }
