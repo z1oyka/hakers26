@@ -24,10 +24,13 @@ class PassLoadController(
 ) {
     private var isRequestInProgress = false
     private var isStarted = false
-    val state: StateFlow<PassScreenState> = MutableStateFlow(PassScreenState.InitialLoading)
+    private val _state = MutableStateFlow<PassScreenState>(PassScreenState.InitialLoading)
+    val state: StateFlow<PassScreenState> = _state
+
     private fun updateState(newState: PassScreenState) {
-        (state as MutableStateFlow).value = newState
+        _state.value = newState
     }
+
 
     fun start() {
         if (isStarted || isRequestInProgress) return
@@ -57,22 +60,24 @@ class PassLoadController(
     private fun loadData(isRefresh: Boolean) {
         isRequestInProgress = true
         scope.launch {
-            val result = repository.load()
-
-            result.onSuccess { data ->
-                updateState(PassScreenState.Content(data, isRefreshing = false, isOffline = false))
-            }.onFailure { error ->
-                val msg = error.message ?: "Не удалось загрузить пропуск"
-                if (isRefresh) {
-                    val current = state.value as? PassScreenState.Content
-                    if (current != null) {
-                        updateState(current.copy(isRefreshing = false, isOffline = true))
+            try {
+                val result = repository.load()
+                result.onSuccess { data ->
+                    updateState(PassScreenState.Content(data, isRefreshing = false, isOffline = false))
+                }.onFailure { error ->
+                    val msg = error.message ?: "Не удалось загрузить пропуск"
+                    if (isRefresh) {
+                        val current = state.value as? PassScreenState.Content
+                        if (current != null) {
+                            updateState(current.copy(isRefreshing = false, isOffline = true))
+                        }
+                    } else {
+                        updateState(PassScreenState.InitialError(msg))
                     }
-                } else {
-                    updateState(PassScreenState.InitialError(msg))
                 }
+            } finally {
+                isRequestInProgress = false
             }
-            isRequestInProgress = false
         }
     }
 }

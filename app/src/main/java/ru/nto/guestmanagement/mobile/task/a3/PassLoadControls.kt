@@ -47,11 +47,11 @@ fun PassLoadControls(
                 Text(
                     text = state.message,
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier
+                    modifier = Modifier.testTag(TestIds.PASS_ERROR)
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Button(
-                    onClick = { onRetry },
+                    onClick = onRetry ,
                     modifier = Modifier.testTag(TestIds.PASS_RETRY)
                 ) { Text("повторить") }
             }
@@ -73,7 +73,7 @@ fun PassLoadControls(
                 }
                 if (state.isOffline && !state.isRefreshing) {
                     Text(
-                        "нет связи",
+                        "Нет связи",
                         modifier = Modifier.testTag(TestIds.PASS_OFFLINE)
                     )
 
