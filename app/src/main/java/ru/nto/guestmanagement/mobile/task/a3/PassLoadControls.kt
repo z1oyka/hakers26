@@ -53,7 +53,7 @@ fun PassLoadControls(
                 Button(
                     onClick = onRetry ,
                     modifier = Modifier.testTag(TestIds.PASS_RETRY)
-                ) { Text("повторить") }
+                ) { Text("Повторить") }
             }
 
             is PassScreenState.Content -> {
